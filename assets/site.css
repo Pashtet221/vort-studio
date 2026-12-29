@@ -250,3 +250,46 @@ select.form-input:has(option[value=""]:checked){color:#5e5e5b}
  :is(.ui-action,.mobile-menu,.project-card,.faq-icon),.field-control:has(select)::after{translate:none!important}
  .project-preview .preview-image{scale:none!important}
 }
+
+.section-services .service-card .d-text--5e5e5b{
+ transition:color var(--motion-fast) ease;
+}
+
+.price-card{
+ --price-background:#fff;
+ --price-text:var(--ink);
+ --price-muted:var(--muted);
+ --price-amount:var(--ink);
+ --price-divider:#d8d8d4;
+ --price-action-bg:transparent;
+ --price-action-border:#d8d8d4;
+ background-color:var(--price-background);
+ color:var(--price-text);
+ transition:background-color var(--motion-base) var(--motion-ease),color var(--motion-base) var(--motion-ease);
+}
+.price-card-muted,.price-card-amount{transition:color var(--motion-base) var(--motion-ease)}
+.price-card-muted{color:var(--price-muted)}
+.price-card-amount{color:var(--price-amount)}
+.price-card-divider{
+ background-color:var(--price-divider);
+ transition:background-color var(--motion-base) var(--motion-ease);
+}
+.price-card-action{
+ background-color:var(--price-action-bg);
+ border:1px solid var(--price-action-border);
+ color:var(--ink);
+}
+
+@media(hover:hover) and (pointer:fine){
+ .section-services .service-card:hover{background-color:var(--lime)}
+ .section-services .service-card:hover .d-text--5e5e5b{color:var(--ink)}
+ .price-card:hover{
+  --price-background:#171717;
+  --price-text:#fff;
+  --price-muted:#c6c6c2;
+  --price-amount:var(--lime);
+  --price-divider:#484846;
+  --price-action-bg:var(--lime);
+  --price-action-border:transparent;
+ }
+}
