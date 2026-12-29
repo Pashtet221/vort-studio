@@ -1,0 +1,10 @@
+.buro-admin .buro-subnav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.buro-group{background:#fff;border:1px solid #dcdcde;margin:10px 0;border-radius:6px;padding:12px}
+.buro-group summary{font-weight:600;cursor:pointer;font-size:15px}
+.buro-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:15px;margin-top:12px}
+.buro-field{display:flex;flex-direction:column;gap:5px}
+.buro-field span{font-size:12px;color:#50575e}
+.buro-field textarea{width:100%;min-height:40px}
+.buro-media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:15px}
+.buro-media-card{background:#fff;border:1px solid #dcdcde;border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.buro-media-card img{width:100%;height:145px;object-fit:contain;background:#f0f0f1}

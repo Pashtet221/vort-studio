@@ -1,0 +1,16 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="327.267" height="118.2" viewBox="0 0 327.267 118.2" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="website-hero">
+<path id="Vector" d="M1.625 4.70031C0.958334 2.03364 2.95833 1.03364 7.625 1.70031L320.625 2.70031C324.625 2.70031 326.292 4.7003 325.625 8.7003V110.7C325.625 114.7 323.292 116.7 318.625 116.7L7.625 115.7C2.95833 115.7 0.958334 113.7 1.625 109.7V4.70031Z" fill="#F1F1E8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#151515"/>
+<path id="Vector_2" d="M19.625 25.7003L118.625 24.7003M19.625 38.7003L96.625 39.7003" stroke-width="4" stroke-linecap="round" stroke="#151515"/>
+<path id="Vector_3" d="M19.625 58.7003L134.625 59.7003M19.625 70.7003H111.625" stroke-width="3" stroke-linecap="round" stroke="#151515"/>
+<path id="Vector_4" d="M20.625 86.7003L74.625 85.7003V100.7H20.625V86.7003Z" fill="#C9F600" stroke-width="3" stroke-linejoin="round" stroke="#151515"/>
+<path id="Vector_5" d="M91.625 92.7003H108.625M103.625 87.7003L109.625 92.7003L104.625 97.7003" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#151515"/>
+<g id="office-pictogram">
+<path id="Vector_6" d="M223.625 17.7003C246.625 8.70031 281.625 17.7003 293.625 38.7003C308.625 62.7003 292.625 92.7003 268.625 99.7003C240.625 109.7 209.625 90.7003 205.625 66.7003C201.625 46.7003 206.625 25.7003 223.625 17.7003Z" fill="#C9F600"/>
+<path id="Vector_7" d="M199.625 98.7003L198.625 42.7003L225.625 43.7003L226.625 21.7003L269.625 20.7003L270.625 98.7003H199.625Z" fill="#F1F1E8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#151515"/>
+<path id="Vector_8" d="M270.625 48.7003L291.625 58.7003V98.7003H270.625V48.7003Z" fill="#F1F1E8" stroke-width="3" stroke-linejoin="round" stroke="#151515"/>
+<path id="Vector_9" d="M190.625 100.7C223.625 99.7003 263.625 101.7 299.625 100.7M211.625 56.7003H214.625M211.625 69.7003H214.625M237.625 35.7003H241.625M254.625 35.7003H258.625M237.625 50.7003H241.625M254.625 50.7003H258.625M237.625 65.7003H241.625M254.625 65.7003H258.625M280.625 69.7003H282.625M280.625 82.7003H282.625" stroke-width="3" stroke-linecap="round" stroke="#151515"/>
+<path id="Vector_10" d="M237.625 98.7003V81.7003H255.625L256.625 99.7003L237.625 98.7003Z" fill="#C9F600" stroke-width="3" stroke-linejoin="round" stroke="#151515"/>
+</g>
+</g>
+</svg>

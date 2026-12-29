@@ -1,0 +1,100 @@
+(() => {
+ 'use strict';
+ const dialogs = [...document.querySelectorAll('[data-dialog]')];
+ let opener = null, active = null;
+ const focusable = el => [...el.querySelectorAll('a[href],button:not([disabled]),input:not([type=hidden]):not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex="0"]')].filter(e => e.getClientRects().length && !e.closest('[aria-hidden="true"]'));
+ const currentService = document.body.dataset.service || '';
+ function close(restore = true) {
+  if (!active) return;
+  active.hidden = true; active = null;
+  document.documentElement.classList.remove('dialog-open');
+  if (restore && opener && document.contains(opener)) { if(opener.getClientRects().length) opener.focus({preventScroll:true}); else document.querySelector('.mobile-menu')?.focus(); }
+  if (restore) opener = null;
+ }
+ function open(name, trigger) {
+  const d = dialogs.find(x => x.dataset.dialog === name);
+  if (!d) return;
+  if (!active) opener = trigger || document.activeElement;
+  else close(false);
+  active = d; active.hidden = false;
+  document.documentElement.classList.add('dialog-open');
+  const service = active.querySelector('select[name=service]');
+  if (service && currentService && !service.value && [...service.options].some(o=>o.value===currentService)) service.value = currentService;
+  const source = active.querySelector('input[name=source]'); if(source && currentService) source.value=currentService;
+  (active.querySelector('[data-close]') || focusable(active)[0] || active).focus({preventScroll:true});
+ }
+ document.addEventListener('click', e => {
+  const link = e.target.closest('[data-open]');
+  if (link) { e.preventDefault(); if(link.closest('.site-nav')) { document.querySelector('.site-nav')?.classList.remove('is-open'); document.querySelector('.mobile-menu')?.setAttribute('aria-expanded','false'); } open(link.dataset.open,link); return; }
+  if (e.target.closest('[data-close]') || e.target === active) { close(); return; }
+  const menu = e.target.closest('.mobile-menu');
+  if (menu) {
+   const nav = document.getElementById('site-nav');
+   if (!nav) return;
+   const expanded = nav.classList.toggle('is-open');
+   menu.setAttribute('aria-expanded', String(expanded)); return;
+  }
+  if (e.target.closest('.site-nav a,.site-nav button')) {
+   document.querySelector('.site-nav')?.classList.remove('is-open');
+   document.querySelector('.mobile-menu')?.setAttribute('aria-expanded','false');
+  }
+  const faq = e.target.closest('.faq-toggle');
+  if (faq) {
+   const answer = document.getElementById(faq.getAttribute('aria-controls'));
+   const show = faq.getAttribute('aria-expanded') !== 'true';
+   faq.setAttribute('aria-expanded',String(show));
+   if(answer) answer.hidden = !show;
+   const icon = faq.querySelector('.faq-icon'); if(icon) icon.textContent=show?'−':'+';
+   return;
+  }
+  const filter = e.target.closest('.portfolio-filter');
+  if (filter) {
+   const all = [...document.querySelectorAll('.portfolio-filter')];
+   all.forEach(btn=>btn.setAttribute('aria-pressed',String(btn===filter)));
+   const f = filter.dataset.filter, cards = [...document.querySelectorAll('[data-project]')];
+   const norm = s=>s.toLowerCase().replace(/ы$/,'').replace(/и$/,'');
+   const groups = {'Лендинги':['Лендинг'],'Сайты услуг':['Сайт услуг','Корпоративный сайт'],'Интернет-магазины':['Интернет-магазин'],'Сайты-каталоги':['Сайт-каталог'],'Спецпроекты':['Спецпроект'],'Дизайн-концепции':['Дизайн-концепция']};
+   let count=0;
+   cards.forEach(card=>{
+    const visible=f==='Все работы'||(f==='Дизайн-концепции'?card.dataset.status.toLowerCase().includes('концепц'):(groups[f]||[f]).some(v=>norm(card.dataset.project)===norm(v)));
+    card.hidden=!visible;if(visible)count++;
+   });
+   const ct = document.querySelector('.project-count');
+   if(ct){const last=count%10, last2=count%100;ct.textContent=count+' '+(last===1&&last2!==11?'проект':last>=2&&last<=4&&!(last2>=12&&last2<=14)?'проекта':'проектов');} return;
+  }
+ });
+ document.addEventListener('keydown',e=>{
+  if(!active)return;
+  if(e.key==='Escape'){e.preventDefault();close();return;}
+  if(e.key==='Tab'){
+   const els=focusable(active);
+   if(!els.length){e.preventDefault();active.focus();return;}
+   const first=els[0],last=els[els.length-1];
+   if(e.shiftKey&&(document.activeElement===first||!active.contains(document.activeElement))){e.preventDefault();last.focus();}
+   else if(!e.shiftKey&&(document.activeElement===last||!active.contains(document.activeElement))){e.preventDefault();first.focus();}
+  }
+ });
+ document.querySelectorAll('.file-input').forEach(input=>input.addEventListener('change',()=>{
+  let caption=input.closest('.file-control')?.querySelector('p:last-of-type');
+  if(caption){if(!caption.dataset.initial)caption.dataset.initial=caption.textContent;caption.textContent=input.files.length?input.files[0].name:caption.dataset.initial;}
+ }));
+ document.querySelectorAll('.buro-form').forEach(form=>{
+  form.addEventListener('submit',async e=>{
+   if(!window.buroConfig?.ajaxUrl)return; // Standard admin-post fallback without JS.
+   e.preventDefault();
+   const btn=form.querySelector('button[type=submit]'), status=form.querySelector('.form-status');
+   if(btn.disabled)return;
+   btn.disabled=true; status.hidden=true; status.classList.remove('is-error');
+   try{
+    const body=new FormData(form);
+    if (!body.get('service') && ['landing','shop','corporate','custom','maintenance'].includes(currentService)) body.set('service',currentService);
+    const response=await fetch(window.buroConfig.ajaxUrl,{method:'POST',credentials:'same-origin',body});
+    const result=await response.json();
+    if(!response.ok||!result.success)throw new Error(result.data?.message||'Не удалось отправить заявку. Попробуйте ещё раз.');
+    status.textContent=result.data.message||'Спасибо! Ваша заявка принята.';form.reset();
+    form.querySelectorAll('.file-input').forEach(x=>x.dispatchEvent(new Event('change')));
+   }catch(error){status.textContent=error.message||'Не удалось отправить заявку. Попробуйте позже.';status.classList.add('is-error');}
+   finally{status.hidden=false;btn.disabled=false;status.scrollIntoView({block:'nearest',behavior:'smooth'});}
+  });
+ });
+})();
