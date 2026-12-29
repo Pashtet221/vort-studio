@@ -12,7 +12,7 @@ function buro_cf7_application_markup( $html ) {
         'service' => '[select service id:input-397-229 class:form-input first_as_label "Выберите услугу" "Разработка лендингов|landing" "Разработка интернет-магазинов|shop" "Корпоративные сайты|corporate" "Индивидуальные проекты|custom" "Доработка сайтов|maintenance"]',
         'website' => '[text website id:input-397-234 class:form-input maxlength:200 placeholder "https://example.ru"]',
         'message' => '[textarea* message id:input-397-238 class:form-input 40x3 maxlength:4000 placeholder "Что нужно разработать, изменить или улучшить?"]',
-        'attachment' => '[file attachment class:file-input filetypes:pdf|doc|docx|png|jpg|jpeg|webp limit:8mb]',
+        'attachment' => '[file project-file class:file-input filetypes:pdf|doc|docx|png|jpg|jpeg|webp limit:8mb]',
         'consent' => '[acceptance consent][/acceptance]',
     );
 
@@ -25,9 +25,44 @@ function buro_cf7_application_markup( $html ) {
     ) . '[hidden source "application"]<div class="hp" aria-hidden="true">[text buro-company tabindex:-1 autocomplete:off]</div>';
 }
 
+/**
+ * Keep the saved form and mail tags in sync when upgrading an existing form.
+ */
+function buro_cf7_upgrade_application_file_field( $id ) {
+    $form = get_post_meta( $id, '_form', true );
+    $replacements = array();
+    if ( is_string( $form ) && preg_match( '~\[file\s+attachment(?=\s|\])~', $form ) ) {
+        $replacements['form'] = preg_replace( '~(\[file\s+)attachment(?=\s|\])~', '${1}project-file', $form );
+    }
+
+    foreach ( array( 'mail', 'mail_2' ) as $property ) {
+        $mail = get_post_meta( $id, '_' . $property, true );
+        foreach ( array( 'attachments', 'body' ) as $key ) {
+            if ( isset( $mail[$key] ) && strpos( $mail[$key], '[attachment]' ) !== false ) {
+                $mail[$key] = str_replace( '[attachment]', '[project-file]', $mail[$key] );
+                $replacements[$property] = $mail;
+            }
+        }
+    }
+
+    if ( $replacements ) {
+        $form = wpcf7_contact_form( $id );
+        if ( $form ) {
+            $form->set_properties( $replacements );
+            $form->save();
+            if ( wpcf7_validate_configuration() ) {
+                $validator = new WPCF7_ConfigValidator( $form );
+                $validator->validate();
+                $validator->save();
+            }
+        }
+    }
+}
+
 add_action( 'wpcf7_init', function() {
     $id = (int) get_option( 'buro_application_cf7_id' );
     if ( $id && 'wpcf7_contact_form' === get_post_type( $id ) && 'publish' === get_post_status( $id ) ) {
+        buro_cf7_upgrade_application_file_field( $id );
         return;
     }
     $published = get_posts( array(
@@ -41,6 +76,7 @@ add_action( 'wpcf7_init', function() {
     ) );
     if ( $published ) {
         update_option( 'buro_application_cf7_id', $published[0], false );
+        buro_cf7_upgrade_application_file_field( $published[0] );
         return;
     }
     $recipient = sanitize_email( buro_setting( 'recipient' ) );
@@ -53,7 +89,7 @@ add_action( 'wpcf7_init', function() {
             'sender' => 'WordPress <wordpress@' . wp_parse_url( home_url(), PHP_URL_HOST ) . '>',
             'subject' => 'Новая заявка — ' . buro_setting( 'brand' ),
             'body' => "Имя: [applicant-name]\nКонтакт: [contact]\nУслуга: [_raw_service]\nСтраница: [source]\nСайт: [website]\n\nЗадача:\n[message]\n\nСогласие на обработку данных: Да",
-            'attachments' => '[attachment]',
+            'attachments' => '[project-file]',
         ),
         'messages' => array(
             'mail_sent_ok' => 'Спасибо! Ваша заявка принята. Мы свяжемся с вами удобным способом.',
@@ -100,7 +136,7 @@ function buro_render_application_cf7() {
     $service_keys = array_flip( array_map( static function ( $layout ) { return $layout['title']; }, buro_layouts() ) );
     while ( $tags->next_tag() ) {
         $name = $tags->get_attribute( 'name' );
-        if ( 'attachment' === $name ) {
+        if ( 'project-file' === $name ) {
             $tags->set_attribute( 'aria-label', 'Прикрепить файл' );
         } elseif ( 'website' === $name ) {
             $tags->set_attribute( 'inputmode', 'url' );
@@ -138,7 +174,7 @@ add_action( 'wpcf7_before_send_mail', function( $form, &$abort, $submission ) {
     $source = sanitize_key( $submission->get_posted_string( 'source' ) );
     $service = sanitize_key( $submission->get_posted_string( 'service' ) ?: $source );
     $website = sanitize_text_field( $submission->get_posted_string( 'website' ) );
-    $files = (array) ( $submission->uploaded_files()['attachment'] ?? array() );
+    $files = (array) ( $submission->uploaded_files()['project-file'] ?? array() );
     $attachment_name = $files ? wp_basename( reset( $files ) ) : '';
     $body = buro_lead_body( $name, $contact, $message, $service, $source, $website, $attachment_name );
     $lead = buro_insert_lead( $name, $body );
