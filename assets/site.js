@@ -1,12 +1,13 @@
 (() => {
  'use strict';
  const dialogs = [...document.querySelectorAll('[data-dialog]')];
+ const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
  let opener = null, active = null;
  const focusable = el => [...el.querySelectorAll('a[href],button:not([disabled]),input:not([type=hidden]):not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex="0"]')].filter(e => e.getClientRects().length && !e.closest('[aria-hidden="true"]'));
  const currentService = document.body.dataset.service || '';
  function close(restore = true) {
   if (!active) return;
-  active.hidden = true; active = null;
+  active.inert = true; active.hidden = true; active = null;
   document.documentElement.classList.remove('dialog-open');
   if (restore && opener && document.contains(opener)) { if(opener.getClientRects().length) opener.focus({preventScroll:true}); else document.querySelector('.mobile-menu')?.focus(); }
   if (restore) opener = null;
@@ -16,7 +17,7 @@
   if (!d) return;
   if (!active) opener = trigger || document.activeElement;
   else close(false);
-  active = d; active.hidden = false;
+  active = d; active.hidden = false; active.inert = false;
   document.documentElement.classList.add('dialog-open');
   const service = active.querySelector('select[name=service]');
   if (service && currentService && !service.value) {
@@ -46,7 +47,7 @@
    const answer = document.getElementById(faq.getAttribute('aria-controls'));
    const show = faq.getAttribute('aria-expanded') !== 'true';
    faq.setAttribute('aria-expanded',String(show));
-   if(answer) answer.hidden = !show;
+   if(answer){answer.inert = !show;answer.hidden = !show;}
    const icon = faq.querySelector('.faq-icon'); if(icon) icon.textContent=show?'−':'+';
    return;
   }
@@ -55,6 +56,7 @@
    const all = [...document.querySelectorAll('.portfolio-filter')];
    all.forEach(btn=>btn.setAttribute('aria-pressed',String(btn===filter)));
    const f = filter.dataset.filter, cards = [...document.querySelectorAll('[data-project]')];
+   document.querySelector('.portfolio-grid')?.classList.add('is-filtered');
    const norm = s=>s.toLowerCase().replace(/ы$/,'').replace(/и$/,'');
    const groups = {'Лендинги':['Лендинг'],'Сайты услуг':['Сайт услуг','Корпоративный сайт'],'Интернет-магазины':['Интернет-магазин'],'Сайты-каталоги':['Сайт-каталог'],'Спецпроекты':['Спецпроект'],'Дизайн-концепции':['Дизайн-концепция']};
    let count=0;
@@ -66,6 +68,18 @@
    if(ct){const last=count%10, last2=count%100;ct.textContent=count+' '+(last===1&&last2!==11?'проект':last>=2&&last<=4&&!(last2>=12&&last2<=14)?'проекта':'проектов');} return;
   }
  });
+ if (!motionPreference.matches && 'IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries=>{
+   entries.forEach(({target,isIntersecting})=>{
+    if (!isIntersecting) return;
+    target.classList.add('motion-enter');
+    observer.unobserve(target);
+   });
+  }, {threshold:.15});
+  document.querySelectorAll('.design-main .design-section:not(.section-hero) .section-heading').forEach(heading=>{
+   if (heading.getBoundingClientRect().top >= window.innerHeight) observer.observe(heading);
+  });
+ }
  document.addEventListener('keydown',e=>{
   if(!active)return;
   if(e.key==='Escape'){e.preventDefault();close();return;}
@@ -102,7 +116,7 @@
     status.textContent=result.data.message||'Спасибо! Ваша заявка принята.';form.reset();
     form.querySelectorAll('.file-input').forEach(x=>x.dispatchEvent(new Event('change')));
    }catch(error){status.textContent=error.message||'Не удалось отправить заявку. Попробуйте позже.';status.classList.add('is-error');}
-   finally{status.hidden=false;btn.disabled=false;status.scrollIntoView({block:'nearest',behavior:'smooth'});}
+   finally{status.hidden=false;btn.disabled=false;status.scrollIntoView({block:'nearest',behavior:motionPreference.matches?'auto':'smooth'});}
   });
  });
 })();
