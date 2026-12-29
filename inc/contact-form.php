@@ -16,13 +16,39 @@ function buro_cf7_application_markup( $html ) {
         'consent' => '[acceptance consent][/acceptance]',
     );
 
+    return buro_cf7_form_markup( $html, $controls, 'application' );
+}
+
+function buro_cf7_inline_markup( $html, $key ) {
+    $controls = array( 'consent' => '[acceptance consent][/acceptance]' );
+    $tags = new WP_HTML_Tag_Processor( $html );
+    while ( $tags->next_tag() ) {
+        $name = $tags->get_attribute( 'name' );
+        if ( ! in_array( $name, array( 'name', 'contact', 'website', 'message' ), true ) ) {
+            continue;
+        }
+        $type = 'message' === $name ? 'textarea*' : ( 'website' === $name ? 'text' : 'text*' );
+        $field = 'name' === $name ? 'applicant-name' : $name;
+        $autocomplete = 'name' === $name ? ' autocomplete:name' : '';
+        $size = 'message' === $name ? ' 40x3 maxlength:4000' : ' maxlength:200';
+        $placeholder = esc_attr( $tags->get_attribute( 'placeholder' ) );
+        $controls[$name] = sprintf(
+            '[%s %s id:%s class:form-input%s%s placeholder "%s"]',
+            $type, $field, $tags->get_attribute( 'id' ), $autocomplete, $size, $placeholder
+        );
+    }
+
+    return buro_cf7_form_markup( $html, $controls, $key );
+}
+
+function buro_cf7_form_markup( $html, $controls, $key ) {
     $body = preg_replace( '~^<form\b[^>]*>|<input type="hidden" name="action".*$~s', '', $html );
     $body = strtr( $body, array( '[' => '&#91;', ']' => '&#93;' ) );
     return preg_replace_callback(
         '~<input\b[^>]*\bname="([a-z]+)"[^>]*>|<(select|textarea)\b[^>]*\bname="([a-z]+)"[^>]*>.*?</\2>~s',
         static function ( $match ) use ( $controls ) { return $controls[$match[3] ?? $match[1]] ?? $match[0]; },
         $body
-    ) . '[hidden source "application"]<div class="hp" aria-hidden="true">[text buro-company tabindex:-1 autocomplete:off]</div>';
+    ) . '[hidden source "' . $key . '"]<div class="hp" aria-hidden="true">[text buro-company tabindex:-1 autocomplete:off]</div>';
 }
 
 /**
@@ -79,17 +105,34 @@ add_action( 'wpcf7_init', function() {
         buro_cf7_upgrade_application_file_field( $published[0] );
         return;
     }
+    $id = buro_cf7_create_lead_form( 'Оставьте заявку', buro_cf7_application_markup( buro_template_html( 'application' ) ), 'application' );
+    if ( $id ) {
+        update_option( 'buro_application_cf7_id', $id, false );
+    }
+} );
+
+function buro_cf7_create_lead_form( $title, $markup, $key ) {
+    $application = 'application' === $key;
+    $body = "Имя: [applicant-name]\nКонтакт: [contact]";
+    if ( $application ) {
+        $body .= "\nУслуга: [_raw_service]";
+    }
+    $body .= "\nСтраница: [source]";
+    if ( $application || 'maintenance' === $key ) {
+        $body .= "\nСайт: [website]";
+    }
+    $body .= "\n\nЗадача:\n[message]\n\nСогласие на обработку данных: Да";
     $recipient = sanitize_email( buro_setting( 'recipient' ) );
     $form = wpcf7_save_contact_form( array(
-        'title' => 'Оставьте заявку',
+        'title' => $title,
         'locale' => 'ru_RU',
-        'form' => buro_cf7_application_markup( buro_template_html( 'application' ) ),
+        'form' => $markup,
         'mail' => array(
             'recipient' => $recipient ?: get_option( 'admin_email' ),
             'sender' => 'WordPress <wordpress@' . wp_parse_url( home_url(), PHP_URL_HOST ) . '>',
             'subject' => 'Новая заявка — ' . buro_setting( 'brand' ),
-            'body' => "Имя: [applicant-name]\nКонтакт: [contact]\nУслуга: [_raw_service]\nСтраница: [source]\nСайт: [website]\n\nЗадача:\n[message]\n\nСогласие на обработку данных: Да",
-            'attachments' => '[project-file]',
+            'body' => $body,
+            'attachments' => $application ? '[project-file]' : '',
         ),
         'messages' => array(
             'mail_sent_ok' => 'Спасибо! Ваша заявка принята. Мы свяжемся с вами удобным способом.',
@@ -98,40 +141,84 @@ add_action( 'wpcf7_init', function() {
             'accept_terms' => 'Подтвердите согласие на обработку данных.',
             'spam' => 'Не удалось отправить заявку. Попробуйте позже.',
         ),
-        'additional_settings' => "acceptance_as_validation: on\nburo_application: on",
+        'additional_settings' => "acceptance_as_validation: on\nburo_" . $key . ": on",
     ) );
-    if ( $form && $form->id() ) {
-        update_option( 'buro_application_cf7_id', $form->id(), false );
+    return $form ? (int) $form->id() : 0;
+}
+
+add_action( 'wpcf7_init', function() {
+    $ids = (array) get_option( 'buro_inline_cf7_ids', array() );
+    if ( count( $ids ) === count( buro_layouts() ) ) {
+        return;
+    }
+    foreach ( buro_layouts() as $key => $layout ) {
+        if ( ! empty( $ids[$key] ) ) {
+            continue;
+        }
+        $native = buro_inline_form_html( buro_template_html( $key ) );
+        if ( $native ) {
+            $id = buro_cf7_create_lead_form( 'Заявка — ' . $layout['title'], buro_cf7_inline_markup( $native, $key ), $key );
+            if ( $id ) {
+                $ids[$key] = $id;
+                update_option( 'buro_inline_cf7_ids', $ids, false );
+            }
+        }
     }
 } );
+
+function buro_inline_form_html( $html ) {
+    return preg_match( '~<form\b[^>]*\bburo-form\b.*?</form>~s', $html, $matches ) ? $matches[0] : '';
+}
+
+function buro_inline_cf7_key( $form ) {
+    return $form ? array_search( (int) $form->id(), (array) get_option( 'buro_inline_cf7_ids', array() ), true ) : false;
+}
 
 function buro_is_application_cf7( $form ) {
     return $form && (int) $form->id() === (int) get_option( 'buro_application_cf7_id' );
 }
 
 add_filter( 'wpcf7_contact_form_property_form', function( $markup, $form ) {
-    return buro_is_application_cf7( $form ) ? buro_cf7_application_markup( buro_template_html( 'application' ) ) : $markup;
+    if ( buro_is_application_cf7( $form ) ) {
+        return buro_cf7_application_markup( buro_template_html( 'application' ) );
+    }
+    $key = buro_inline_cf7_key( $form );
+    return $key ? buro_cf7_inline_markup( buro_inline_form_html( buro_template_html( $key ) ), $key ) : $markup;
 }, 10, 2 );
 
 function buro_render_application_cf7() {
-    if ( ! function_exists( 'wpcf7_contact_form' ) ) {
-        return '';
+    return buro_render_cf7_lead_form( (int) get_option( 'buro_application_cf7_id' ), buro_template_html( 'application' ), 'Оставьте заявку', true );
+}
+
+function buro_render_inline_cf7( $html, $key ) {
+    $ids = (array) get_option( 'buro_inline_cf7_ids', array() );
+    $native = buro_inline_form_html( $html );
+    if ( empty( $ids[$key] ) || ! $native ) {
+        return $html;
     }
-    $id = (int) get_option( 'buro_application_cf7_id' );
-    $form = $id ? wpcf7_contact_form( $id ) : null;
+
+    $form = buro_render_cf7_lead_form( $ids[$key], $native, 'Заявка — ' . buro_layouts()[$key]['title'], false );
+    return $form ? str_replace( $native, $form, $html ) : $html;
+}
+
+function buro_render_cf7_lead_form( $id, $layout, $title, $application ) {
+    $form = $id && function_exists( 'wpcf7_contact_form' ) ? wpcf7_contact_form( $id ) : null;
     if ( ! $form ) {
         return '';
     }
-    $layout = buro_template_html( 'application' );
     if ( ! preg_match( '~^<form\b[^>]*\bclass="([^"]+)"~', $layout, $matches ) ) {
         return '';
     }
 
     $classes = str_replace( 'buro-form', 'buro-cf7-application', $matches[1] );
     add_filter( 'wpcf7_autop_or_not', '__return_false', PHP_INT_MAX );
-    $html = $form->form_html( array( 'html_class' => $classes, 'html_title' => 'Оставьте заявку' ) );
+    $html = $form->form_html( array( 'html_class' => $classes, 'html_title' => $title ) );
     remove_filter( 'wpcf7_autop_or_not', '__return_false', PHP_INT_MAX );
 
+    $original = new WP_HTML_Tag_Processor( $layout );
+    while ( $original->next_tag( 'INPUT' ) && 'consent' !== $original->get_attribute( 'name' ) ) {
+        // Find the original consent control.
+    }
     $tags = new WP_HTML_Tag_Processor( $html );
     $service_keys = array_flip( array_map( static function ( $layout ) { return $layout['title']; }, buro_layouts() ) );
     while ( $tags->next_tag() ) {
@@ -141,9 +228,12 @@ function buro_render_application_cf7() {
         } elseif ( 'website' === $name ) {
             $tags->set_attribute( 'inputmode', 'url' );
         } elseif ( 'consent' === $name ) {
-            $tags->set_attribute( 'aria-label', 'Согласие на обработку персональных данных' );
-            $tags->set_attribute( 'data-figma', '397:249' );
-            $tags->set_attribute( 'class', 'd-bg-white d-border d-border--b7b7b0 d-border-solid d-relative d-rounded--5px d-shrink-0 d-size--20px form-check' );
+            foreach ( array( 'aria-label', 'data-figma', 'class' ) as $attribute ) {
+                $value = $original->get_attribute( $attribute );
+                if ( is_string( $value ) ) {
+                    $tags->set_attribute( $attribute, $value );
+                }
+            }
         } elseif ( 'OPTION' === $tags->get_tag() ) {
             $value = $tags->get_attribute( 'value' );
             if ( isset( $service_keys[$value] ) ) {
@@ -151,29 +241,57 @@ function buro_render_application_cf7() {
             }
         }
     }
-    if ( $form->is_posted() ) {
+    if ( $application && $form->is_posted() ) {
         return '<div class="buro-cf7-posted">' . $tags->get_updated_html() . '</div>';
     }
     return $tags->get_updated_html();
 }
 
+add_filter( 'wpcf7_validate_text', function( $result, $tag ) {
+    if ( 'website' !== $tag->name ) {
+        return $result;
+    }
+    $submission = WPCF7_Submission::get_instance();
+    if ( ! $submission || 'maintenance' !== buro_inline_cf7_key( $submission->get_contact_form() ) ) {
+        return $result;
+    }
+    $website = $submission->get_posted_string( 'website' );
+    if ( $website && ! buro_cf7_website_url( $website ) ) {
+        $result->invalidate( $tag, 'Проверьте адрес сайта.' );
+    }
+    return $result;
+}, 20, 2 );
+
+function buro_cf7_website_url( $website ) {
+    if ( ! preg_match( '~^https?://~i', $website ) ) {
+        $website = 'https://' . $website;
+    }
+    $url = esc_url_raw( $website, array( 'http', 'https' ) );
+    return $url && wp_parse_url( $url, PHP_URL_HOST ) ? $url : '';
+}
+
 add_filter( 'wpcf7_spam', function( $spam, $submission ) {
-    if ( ! buro_is_application_cf7( $submission->get_contact_form() ) ) {
+    $form = $submission->get_contact_form();
+    if ( ! buro_is_application_cf7( $form ) && ! buro_inline_cf7_key( $form ) ) {
         return $spam;
     }
     return $spam || $submission->get_posted_data( 'buro-company' ) || (int) get_transient( buro_lead_rate_key() ) >= 5;
 }, 10, 2 );
 
 add_action( 'wpcf7_before_send_mail', function( $form, &$abort, $submission ) {
-    if ( $abort || ! buro_is_application_cf7( $form ) ) {
+    $inline = buro_inline_cf7_key( $form );
+    if ( $abort || ( ! $inline && ! buro_is_application_cf7( $form ) ) ) {
         return;
     }
     $name = sanitize_text_field( $submission->get_posted_string( 'applicant-name' ) );
     $contact = sanitize_text_field( $submission->get_posted_string( 'contact' ) );
     $message = sanitize_textarea_field( $submission->get_posted_string( 'message' ) );
-    $source = sanitize_key( $submission->get_posted_string( 'source' ) );
+    $source = $inline ?: sanitize_key( $submission->get_posted_string( 'source' ) );
     $service = sanitize_key( $submission->get_posted_string( 'service' ) ?: $source );
     $website = sanitize_text_field( $submission->get_posted_string( 'website' ) );
+    if ( $inline && $website ) {
+        $website = buro_cf7_website_url( $website );
+    }
     $files = (array) ( $submission->uploaded_files()['project-file'] ?? array() );
     $attachment_name = $files ? wp_basename( reset( $files ) ) : '';
     $body = buro_lead_body( $name, $contact, $message, $service, $source, $website, $attachment_name );

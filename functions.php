@@ -110,7 +110,7 @@ function buro_modals() {
 }
 function buro_render_page( $key ) {
     get_header();
-    echo buro_template_html( $key );
+    echo buro_render_inline_cf7( buro_template_html( $key ), $key );
     get_footer();
 }
 function buro_generic_parts() {

@@ -149,7 +149,7 @@ select.form-input:has(option[value=""]:checked){color:#5e5e5b}
 }
 
 /* CF7 adds wrappers around the form and inputs. Keep the existing layout boxes. */
-[data-dialog=application] > .wpcf7,
+.wpcf7:has(> .buro-cf7-application),
 .buro-cf7-posted,
 .buro-cf7-posted > .wpcf7,
 .buro-cf7-application .wpcf7-form-control-wrap,
