@@ -147,3 +147,16 @@ select.form-input:has(option[value=""]:checked){color:#5e5e5b}
  .section-header .site-nav.wide{width:auto!important}
  .contacts-panel .d-text--25px{font-size:clamp(19px,6.45vw,25px)!important}
 }
+
+/* CF7 adds wrappers around the form and inputs. Keep the existing layout boxes. */
+[data-dialog=application] > .wpcf7,
+.buro-cf7-posted,
+.buro-cf7-posted > .wpcf7,
+.buro-cf7-application .wpcf7-form-control-wrap,
+.buro-cf7-application .wpcf7-acceptance,
+.buro-cf7-application .wpcf7-list-item{display:contents}
+.buro-cf7-application .wpcf7-not-valid-tip{display:none}
+.wpcf7 form.buro-cf7-application .wpcf7-response-output{margin:0;padding:12px;border:0;border-radius:10px;width:100%;font-size:14px;line-height:1.5;color:#972628;background:#ffeded}
+.wpcf7 form.buro-cf7-application.sent .wpcf7-response-output{color:#334d00;background:#e8f4c7}
+.buro-cf7-application [aria-invalid=true]{outline:1px solid #972628!important;outline-offset:-1px}
+.buro-cf7-application.submitting .submit-button{opacity:.65;pointer-events:none}

@@ -1,0 +1,158 @@
+<?php
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Use the same layout for the native form and the Contact Form 7 form.
+ * Only the controls are replaced so CF7 can validate and submit them.
+ */
+function buro_cf7_application_markup( $html ) {
+    $controls = array(
+        'name' => '[text* applicant-name id:input-397-220 class:form-input autocomplete:name maxlength:200 placeholder "Как к вам обращаться?"]',
+        'contact' => '[text* contact id:input-397-224 class:form-input maxlength:200 placeholder "Укажите удобный способ связи"]',
+        'service' => '[select service id:input-397-229 class:form-input first_as_label "Выберите услугу" "Разработка лендингов|landing" "Разработка интернет-магазинов|shop" "Корпоративные сайты|corporate" "Индивидуальные проекты|custom" "Доработка сайтов|maintenance"]',
+        'website' => '[text website id:input-397-234 class:form-input maxlength:200 placeholder "https://example.ru"]',
+        'message' => '[textarea* message id:input-397-238 class:form-input 40x3 maxlength:4000 placeholder "Что нужно разработать, изменить или улучшить?"]',
+        'attachment' => '[file attachment class:file-input filetypes:pdf|doc|docx|png|jpg|jpeg|webp limit:8mb]',
+        'consent' => '[acceptance consent][/acceptance]',
+    );
+
+    $body = preg_replace( '~^<form\b[^>]*>|<input type="hidden" name="action".*$~s', '', $html );
+    $body = strtr( $body, array( '[' => '&#91;', ']' => '&#93;' ) );
+    return preg_replace_callback(
+        '~<input\b[^>]*\bname="([a-z]+)"[^>]*>|<(select|textarea)\b[^>]*\bname="([a-z]+)"[^>]*>.*?</\2>~s',
+        static function ( $match ) use ( $controls ) { return $controls[$match[3] ?? $match[1]] ?? $match[0]; },
+        $body
+    ) . '[hidden source "application"]<div class="hp" aria-hidden="true">[text buro-company tabindex:-1 autocomplete:off]</div>';
+}
+
+add_action( 'wpcf7_init', function() {
+    $id = (int) get_option( 'buro_application_cf7_id' );
+    if ( $id && 'wpcf7_contact_form' === get_post_type( $id ) && 'publish' === get_post_status( $id ) ) {
+        return;
+    }
+    $published = get_posts( array(
+        'post_type' => 'wpcf7_contact_form',
+        'post_status' => 'publish',
+        'meta_key' => '_additional_settings',
+        'meta_value' => 'buro_application: on',
+        'meta_compare' => 'LIKE',
+        'posts_per_page' => 1,
+        'fields' => 'ids',
+    ) );
+    if ( $published ) {
+        update_option( 'buro_application_cf7_id', $published[0], false );
+        return;
+    }
+    $recipient = sanitize_email( buro_setting( 'recipient' ) );
+    $form = wpcf7_save_contact_form( array(
+        'title' => 'Оставьте заявку',
+        'locale' => 'ru_RU',
+        'form' => buro_cf7_application_markup( buro_template_html( 'application' ) ),
+        'mail' => array(
+            'recipient' => $recipient ?: get_option( 'admin_email' ),
+            'sender' => 'WordPress <wordpress@' . wp_parse_url( home_url(), PHP_URL_HOST ) . '>',
+            'subject' => 'Новая заявка — ' . buro_setting( 'brand' ),
+            'body' => "Имя: [applicant-name]\nКонтакт: [contact]\nУслуга: [_raw_service]\nСтраница: [source]\nСайт: [website]\n\nЗадача:\n[message]\n\nСогласие на обработку данных: Да",
+            'attachments' => '[attachment]',
+        ),
+        'messages' => array(
+            'mail_sent_ok' => 'Спасибо! Ваша заявка принята. Мы свяжемся с вами удобным способом.',
+            'mail_sent_ng' => 'Заявка сохранена, но уведомление не отправлено.',
+            'validation_error' => 'Проверьте выделенные поля и согласие на обработку данных.',
+            'accept_terms' => 'Подтвердите согласие на обработку данных.',
+            'spam' => 'Не удалось отправить заявку. Попробуйте позже.',
+        ),
+        'additional_settings' => "acceptance_as_validation: on\nburo_application: on",
+    ) );
+    if ( $form && $form->id() ) {
+        update_option( 'buro_application_cf7_id', $form->id(), false );
+    }
+} );
+
+function buro_is_application_cf7( $form ) {
+    return $form && (int) $form->id() === (int) get_option( 'buro_application_cf7_id' );
+}
+
+add_filter( 'wpcf7_contact_form_property_form', function( $markup, $form ) {
+    return buro_is_application_cf7( $form ) ? buro_cf7_application_markup( buro_template_html( 'application' ) ) : $markup;
+}, 10, 2 );
+
+function buro_render_application_cf7() {
+    if ( ! function_exists( 'wpcf7_contact_form' ) ) {
+        return '';
+    }
+    $id = (int) get_option( 'buro_application_cf7_id' );
+    $form = $id ? wpcf7_contact_form( $id ) : null;
+    if ( ! $form ) {
+        return '';
+    }
+    $layout = buro_template_html( 'application' );
+    if ( ! preg_match( '~^<form\b[^>]*\bclass="([^"]+)"~', $layout, $matches ) ) {
+        return '';
+    }
+
+    $classes = str_replace( 'buro-form', 'buro-cf7-application', $matches[1] );
+    add_filter( 'wpcf7_autop_or_not', '__return_false', PHP_INT_MAX );
+    $html = $form->form_html( array( 'html_class' => $classes, 'html_title' => 'Оставьте заявку' ) );
+    remove_filter( 'wpcf7_autop_or_not', '__return_false', PHP_INT_MAX );
+
+    $tags = new WP_HTML_Tag_Processor( $html );
+    $service_keys = array_flip( array_map( static function ( $layout ) { return $layout['title']; }, buro_layouts() ) );
+    while ( $tags->next_tag() ) {
+        $name = $tags->get_attribute( 'name' );
+        if ( 'attachment' === $name ) {
+            $tags->set_attribute( 'aria-label', 'Прикрепить файл' );
+        } elseif ( 'website' === $name ) {
+            $tags->set_attribute( 'inputmode', 'url' );
+        } elseif ( 'consent' === $name ) {
+            $tags->set_attribute( 'aria-label', 'Согласие на обработку персональных данных' );
+            $tags->set_attribute( 'data-figma', '397:249' );
+            $tags->set_attribute( 'class', 'd-bg-white d-border d-border--b7b7b0 d-border-solid d-relative d-rounded--5px d-shrink-0 d-size--20px form-check' );
+        } elseif ( 'OPTION' === $tags->get_tag() ) {
+            $value = $tags->get_attribute( 'value' );
+            if ( isset( $service_keys[$value] ) ) {
+                $tags->set_attribute( 'data-service', $service_keys[$value] );
+            }
+        }
+    }
+    if ( $form->is_posted() ) {
+        return '<div class="buro-cf7-posted">' . $tags->get_updated_html() . '</div>';
+    }
+    return $tags->get_updated_html();
+}
+
+add_filter( 'wpcf7_spam', function( $spam, $submission ) {
+    if ( ! buro_is_application_cf7( $submission->get_contact_form() ) ) {
+        return $spam;
+    }
+    return $spam || $submission->get_posted_data( 'buro-company' ) || (int) get_transient( buro_lead_rate_key() ) >= 5;
+}, 10, 2 );
+
+add_action( 'wpcf7_before_send_mail', function( $form, &$abort, $submission ) {
+    if ( $abort || ! buro_is_application_cf7( $form ) ) {
+        return;
+    }
+    $name = sanitize_text_field( $submission->get_posted_string( 'applicant-name' ) );
+    $contact = sanitize_text_field( $submission->get_posted_string( 'contact' ) );
+    $message = sanitize_textarea_field( $submission->get_posted_string( 'message' ) );
+    $source = sanitize_key( $submission->get_posted_string( 'source' ) );
+    $service = sanitize_key( $submission->get_posted_string( 'service' ) ?: $source );
+    $website = sanitize_text_field( $submission->get_posted_string( 'website' ) );
+    $files = (array) ( $submission->uploaded_files()['attachment'] ?? array() );
+    $attachment_name = $files ? wp_basename( reset( $files ) ) : '';
+    $body = buro_lead_body( $name, $contact, $message, $service, $source, $website, $attachment_name );
+    $lead = buro_insert_lead( $name, $body );
+    if ( is_wp_error( $lead ) || ! $lead ) {
+        $abort = true;
+        $submission->set_response( 'Не удалось сохранить заявку. Попробуйте ещё раз.' );
+        return;
+    }
+
+    $key = buro_lead_rate_key();
+    set_transient( $key, (int) get_transient( $key ) + 1, 10 * MINUTE_IN_SECONDS );
+    add_action( 'wpcf7_submit', static function( $submitted_form, $result ) use ( $form, $lead ) {
+        if ( $submitted_form === $form ) {
+            update_post_meta( $lead, '_buro_mail_status', 'mail_sent' === $result['status'] ? 'sent' : 'failed' );
+        }
+    }, 10, 2 );
+}, 10, 3 );

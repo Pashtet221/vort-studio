@@ -19,7 +19,10 @@
   active = d; active.hidden = false;
   document.documentElement.classList.add('dialog-open');
   const service = active.querySelector('select[name=service]');
-  if (service && currentService && !service.value && [...service.options].some(o=>o.value===currentService)) service.value = currentService;
+  if (service && currentService && !service.value) {
+   const option = [...service.options].find(o => (o.dataset.service || o.value) === currentService);
+   if (option) service.value = option.value;
+  }
   const source = active.querySelector('input[name=source]'); if(source && currentService) source.value=currentService;
   (active.querySelector('[data-close]') || focusable(active)[0] || active).focus({preventScroll:true});
  }
@@ -74,10 +77,15 @@
    else if(!e.shiftKey&&(document.activeElement===last||!active.contains(document.activeElement))){e.preventDefault();first.focus();}
   }
  });
- document.querySelectorAll('.file-input').forEach(input=>input.addEventListener('change',()=>{
-  let caption=input.closest('.file-control')?.querySelector('p:last-of-type');
+ function updateFileCaption(input) {
+  let caption=input.closest('.file-control')?.querySelector(':scope > p:last-of-type');
   if(caption){if(!caption.dataset.initial)caption.dataset.initial=caption.textContent;caption.textContent=input.files.length?input.files[0].name:caption.dataset.initial;}
- }));
+ }
+ document.querySelectorAll('.file-input').forEach(input=>input.addEventListener('change',()=>updateFileCaption(input)));
+ document.addEventListener('reset', e => {
+  if (e.target.matches('.buro-cf7-application')) requestAnimationFrame(() => e.target.querySelectorAll('.file-input').forEach(updateFileCaption));
+ });
+ if (document.querySelector('.buro-cf7-posted')) open('application');
  document.querySelectorAll('.buro-form').forEach(form=>{
   form.addEventListener('submit',async e=>{
    if(!window.buroConfig?.ajaxUrl)return; // Standard admin-post fallback without JS.

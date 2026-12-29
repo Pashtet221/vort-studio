@@ -104,7 +104,7 @@ function buro_template_html( $key ) {
 function buro_modals() {
     foreach ( array( 'contacts' => 'Контакты', 'application' => 'Оставить заявку' ) as $key => $label ) {
         echo '<div class="dialog-shade" data-dialog="' . esc_attr( $key ) . '" role="dialog" aria-modal="true" aria-label="' . esc_attr( $label ) . '" tabindex="-1" hidden>';
-        echo buro_template_html( $key ); // Trusted theme HTML; dynamic values escaped in the renderer.
+        echo ( 'application' === $key ? buro_render_application_cf7() : '' ) ?: buro_template_html( $key ); // Trusted theme HTML; dynamic values escaped in the renderer.
         echo '</div>';
     }
 }
@@ -165,3 +165,4 @@ add_action( 'after_switch_theme', 'buro_install_pages' );
 
 require_once get_theme_file_path( '/inc/leads.php' );
 require_once get_theme_file_path( '/inc/admin.php' );
+require_once get_theme_file_path( '/inc/contact-form.php' );

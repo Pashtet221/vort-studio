@@ -29,6 +29,31 @@ function buro_lead_response( $success, $message, $code = 200 ) {
     wp_safe_redirect( add_query_arg( 'buro_result', $success ? 'success' : 'error', remove_query_arg( 'buro_result', $url ) ) );
     exit;
 }
+function buro_lead_rate_key() {
+    // Use the connection address rather than trusting proxy headers.
+    $ip = (string) ( $_SERVER['REMOTE_ADDR'] ?? 'unknown' );
+    return 'buro_rate_' . substr( wp_hash( $ip ), 0, 30 );
+}
+
+function buro_lead_body( $name, $contact, $message, $service, $source, $website, $attachment_name ) {
+    $layouts = buro_layouts();
+    $service_label = isset( $layouts[$service] ) && ! in_array( $service, array( 'home', 'portfolio' ), true ) ? $layouts[$service]['title'] : 'Не выбрана';
+    $source_label = isset( $layouts[$source] ) ? $layouts[$source]['title'] : 'Pop-up';
+    $body = "Имя: $name\nКонтакт: $contact\nУслуга: $service_label\nСтраница: $source_label\nСайт: " . ( $website ?: '—' ) . "\n\nЗадача:\n$message\n\nСогласие на обработку данных: Да\n";
+    if ( $attachment_name ) $body .= "Вложение: $attachment_name (в отправленном письме, файл не хранится на сайте)\n";
+
+    return $body;
+}
+
+function buro_insert_lead( $name, $body ) {
+    // Leads remain accessible to administrators even if the host's mail transport fails.
+    return wp_insert_post( array(
+        'post_type' => 'buro_lead', 'post_status' => 'private',
+        'post_title' => 'Заявка — ' . $name,
+        'post_content' => wp_slash( $body ),
+    ), true );
+}
+
 function buro_submit_lead() {
     if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! wp_verify_nonce( buro_field( 'buro_nonce' ), 'buro_submit' ) ) {
         buro_lead_response( false, 'Обновите страницу и попробуйте ещё раз.', 403 );
@@ -44,9 +69,7 @@ function buro_submit_lead() {
         $website = esc_url_raw( $website, array( 'http', 'https' ) );
         if ( ! $website || ! wp_parse_url( $website, PHP_URL_HOST ) ) buro_lead_response( false, 'Проверьте адрес сайта.', 400 );
     }
-    // Avoid trusting proxy headers; the salted remote-address hash expires automatically.
-    $ip = (string) ( $_SERVER['REMOTE_ADDR'] ?? 'unknown' );
-    $key = 'buro_rate_' . substr( wp_hash( $ip ), 0, 30 );
+    $key = buro_lead_rate_key();
     if ( (int) get_transient( $key ) >= 5 ) buro_lead_response( false, 'Слишком много заявок. Попробуйте через несколько минут.', 429 );
 
     $attachment_path = ''; $attachment_name = ''; $attachment_dir = '';
@@ -70,18 +93,8 @@ function buro_submit_lead() {
         @chmod( $attachment_path, 0600 );
     }
 
-    $layouts = buro_layouts();
-    $service_label = isset( $layouts[$service] ) && ! in_array( $service, array( 'home', 'portfolio' ), true ) ? $layouts[$service]['title'] : 'Не выбрана';
-    $source_label = isset( $layouts[$source] ) ? $layouts[$source]['title'] : 'Pop-up';
-    $body = "Имя: $name\nКонтакт: $contact\nУслуга: $service_label\nСтраница: $source_label\nСайт: " . ( $website ?: '—' ) . "\n\nЗадача:\n$message\n\nСогласие на обработку данных: Да\n";
-    if ( $attachment_name ) $body .= "Вложение: $attachment_name (в отправленном письме, файл не хранится на сайте)\n";
-
-    // Leads remain accessible to administrators even if the host's mail transport fails.
-    $lead = wp_insert_post( array(
-        'post_type' => 'buro_lead', 'post_status' => 'private',
-        'post_title' => 'Заявка — ' . $name,
-        'post_content' => wp_slash( $body ),
-    ), true );
+    $body = buro_lead_body( $name, $contact, $message, $service, $source, $website, $attachment_name );
+    $lead = buro_insert_lead( $name, $body );
     if ( is_wp_error( $lead ) || ! $lead ) {
         if ( $attachment_path ) { @unlink( $attachment_path ); @rmdir( $attachment_dir ); }
         buro_lead_response( false, 'Не удалось сохранить заявку. Попробуйте ещё раз.', 500 );
