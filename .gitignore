@@ -1,0 +1,8 @@
+/codex/config/.env
+/codex/config/.env.*
+!/codex/config/.env.example
+.env
+.env.*
+!.env.example
+.DS_Store
+node_modules/
