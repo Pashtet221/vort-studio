@@ -15,6 +15,16 @@ function buro_layouts() {
         'maintenance' => array( 'slug' => 'dorabotka-sajtov',           'title' => 'Доработка сайтов' ),
     );
 }
+function buro_application_services() {
+    return array(
+        'business-card' => 'Сайт-визитка',
+        'landing' => 'Разработка лендингов',
+        'shop' => 'Разработка интернет-магазинов',
+        'corporate' => 'Корпоративные сайты',
+        'custom' => 'Индивидуальные проекты',
+        'maintenance' => 'Доработка сайтов',
+    );
+}
 function buro_default_settings() {
     return array(
         'brand' => 'БЮРО САЙТОВ', 'phone' => '+7 (925) 040-41-89',
@@ -81,6 +91,12 @@ function buro_template_html( $key ) {
                 return str_replace( 'политикой конфиденциальности', '<a href="' . esc_url( buro_link( 'privacy' ) ) . '" target="_blank" rel="noopener">политикой конфиденциальности</a>', $value );
             case 'ASSET':
                 return esc_url( ! empty( $images[$v] ) ? $images[$v] : get_theme_file_uri( '/assets/images/' . basename( $v ) ) );
+            case 'SERVICE_OPTIONS':
+                $options = '';
+                foreach ( buro_application_services() as $key => $label ) {
+                    $options .= '<option value="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</option>';
+                }
+                return $options;
             case 'LINK': return esc_url( buro_link( $v ) );
             case 'PROJECT': return esc_url( $links[$v] ?? '' );
             case 'SETTING': return esc_html( buro_setting( $v ) );

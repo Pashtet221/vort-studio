@@ -6,10 +6,14 @@ defined( 'ABSPATH' ) || exit;
  * Only the controls are replaced so CF7 can validate and submit them.
  */
 function buro_cf7_application_markup( $html ) {
+    $services = array( '"Выберите услугу"' );
+    foreach ( buro_application_services() as $key => $label ) {
+        $services[] = '"' . $label . '|' . $key . '"';
+    }
     $controls = array(
         'name' => '[text* applicant-name id:input-397-220 class:form-input autocomplete:name maxlength:200 placeholder "Как к вам обращаться?"]',
         'contact' => '[text* contact id:input-397-224 class:form-input maxlength:200 placeholder "Укажите удобный способ связи"]',
-        'service' => '[select service id:input-397-229 class:form-input first_as_label "Выберите услугу" "Разработка лендингов|landing" "Разработка интернет-магазинов|shop" "Корпоративные сайты|corporate" "Индивидуальные проекты|custom" "Доработка сайтов|maintenance"]',
+        'service' => '[select service id:input-397-229 class:form-input first_as_label ' . implode( ' ', $services ) . ']',
         'website' => '[text website id:input-397-234 class:form-input maxlength:200 placeholder "https://example.ru"]',
         'message' => '[textarea* message id:input-397-238 class:form-input 40x3 maxlength:4000 placeholder "Что нужно разработать, изменить или улучшить?"]',
         'attachment' => '[file project-file class:file-input filetypes:pdf|doc|docx|png|jpg|jpeg|webp limit:8mb]',
@@ -220,7 +224,7 @@ function buro_render_cf7_lead_form( $id, $layout, $title, $application ) {
         // Find the original consent control.
     }
     $tags = new WP_HTML_Tag_Processor( $html );
-    $service_keys = array_flip( array_map( static function ( $layout ) { return $layout['title']; }, buro_layouts() ) );
+    $service_keys = array_flip( buro_application_services() );
     while ( $tags->next_tag() ) {
         $name = $tags->get_attribute( 'name' );
         if ( 'project-file' === $name ) {

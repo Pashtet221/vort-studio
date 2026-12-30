@@ -20,8 +20,10 @@
   active = d; active.hidden = false; active.inert = false;
   document.documentElement.classList.add('dialog-open');
   const service = active.querySelector('select[name=service]');
-  if (service && currentService && !service.value) {
-   const option = [...service.options].find(o => (o.dataset.service || o.value) === currentService);
+  const projectService = trigger?.dataset.projectService;
+  const requested = projectService || currentService;
+  if (service && requested && (projectService || !service.value)) {
+   const option = [...service.options].find(o => (o.dataset.service || o.value) === requested);
    if (option) service.value = option.value;
   }
   const source = active.querySelector('input[name=source]'); if(source && currentService) source.value=currentService;

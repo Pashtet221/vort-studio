@@ -37,7 +37,7 @@ function buro_lead_rate_key() {
 
 function buro_lead_body( $name, $contact, $message, $service, $source, $website, $attachment_name ) {
     $layouts = buro_layouts();
-    $service_label = isset( $layouts[$service] ) && ! in_array( $service, array( 'home', 'portfolio' ), true ) ? $layouts[$service]['title'] : 'Не выбрана';
+    $service_label = buro_application_services()[$service] ?? 'Не выбрана';
     $source_label = isset( $layouts[$source] ) ? $layouts[$source]['title'] : 'Pop-up';
     $body = "Имя: $name\nКонтакт: $contact\nУслуга: $service_label\nСтраница: $source_label\nСайт: " . ( $website ?: '—' ) . "\n\nЗадача:\n$message\n\nСогласие на обработку данных: Да\n";
     if ( $attachment_name ) $body .= "Вложение: $attachment_name (в отправленном письме, файл не хранится на сайте)\n";
