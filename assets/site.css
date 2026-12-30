@@ -38,9 +38,9 @@ select.form-input{appearance:auto;cursor:pointer}
 .form-status{font-size:14px;line-height:1.5;color:#334d00;background:#e8f4c7;padding:12px;border-radius:10px;width:100%}
 .form-status.is-error{color:#972628;background:#ffeded}
 .submit-button:disabled{opacity:.65;cursor:wait}
-.faq-item{gap:calc(var(--du)*12)}
+.faq-item{gap:0}
 .faq-toggle{text-align:left;width:100%}
-.faq-answer{max-width:100%}
+.faq-answer{max-width:100%;margin-block-start:calc(var(--du)*12);overflow:clip}
 .portfolio-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(var(--du)*22)!important;row-gap:calc(var(--du)*24)!important}
 .portfolio-row{display:contents!important}
 .portfolio-grid>.portfolio-row>.project-card{max-width:100%}
@@ -186,8 +186,7 @@ select.form-input:has(option[value=""]:checked){color:#5e5e5b}
  box-shadow:0 0 0 2px rgb(135 158 24 / .2);
 }
 .project-preview .preview-image{transition:scale 420ms var(--motion-ease)}
-.faq-icon,.field-control:has(select)::after{transition:translate var(--motion-fast) var(--motion-ease)}
-.faq-toggle[aria-expanded=true] .faq-icon{translate:0 -2px}
+.field-control:has(select)::after{transition:translate var(--motion-fast) var(--motion-ease)}
 .field-control:focus-within:has(select)::after{translate:0 2px}
 :where(.ui-action,.mobile-menu):not(:disabled):active{filter:brightness(.91)}
 
@@ -197,7 +196,7 @@ select.form-input:has(option[value=""]:checked){color:#5e5e5b}
  .wp-content a:hover,.consent-row a:hover{ text-decoration-color:#799900 }
  button.ui-action:not(:disabled):hover,.mobile-menu:hover{translate:0 -2px}
  .faq-toggle:not(:disabled):hover{translate:none}
- .faq-toggle:hover .faq-icon{translate:0 -2px}
+ .faq-toggle:hover .faq-icon{background-color:#f1f5e1}
  .service-card:hover,.project-card:hover,.project-card:focus-within{
   translate:0 -4px;
   box-shadow:0 12px 24px rgb(21 21 21 / .09);
@@ -232,21 +231,31 @@ select.form-input:has(option[value=""]:checked){color:#5e5e5b}
 }
 .dialog-shade[hidden] .modal-panel{translate:0 10px}
 .dialog-shade[hidden] .contacts-panel{translate:18px 0}
-.faq-answer{
- opacity:1;
- block-size:auto;
- overflow:clip;
- interpolate-size:allow-keywords;
- transition:block-size var(--motion-base) var(--motion-ease),
-  opacity var(--motion-fast) ease,display var(--motion-base) allow-discrete;
+.faq-icon{
+ display:grid;
+ place-items:center;
+ height:1em;
+ border-radius:999px;
+ transition:background-color var(--motion-base) var(--motion-ease);
 }
-.faq-answer[hidden]{opacity:0;block-size:0}
+.faq-icon::before,.faq-icon::after{
+ content:"";
+ grid-area:1/1;
+ width:14px;
+ height:2px;
+ border-radius:1px;
+ background-color:currentColor;
+ transition:rotate var(--motion-base) var(--motion-ease);
+}
+.faq-icon::after{rotate:90deg}
+.faq-toggle[aria-expanded=true] .faq-icon{background-color:#eaf5c3}
+.faq-toggle[aria-expanded=true] .faq-icon::before{rotate:45deg}
+.faq-toggle[aria-expanded=true] .faq-icon::after{rotate:135deg}
 
 @starting-style{
  .dialog-shade:not([hidden]){opacity:0}
  .dialog-shade:not([hidden]) .modal-panel{translate:0 10px}
  .dialog-shade:not([hidden]) .contacts-panel{translate:18px 0}
- .faq-answer:not([hidden]){opacity:0;block-size:0}
 }
 @media(max-width:800px){
  .site-nav.is-open{animation:buro-enter var(--motion-base) var(--motion-ease) backwards}

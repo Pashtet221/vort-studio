@@ -29,6 +29,43 @@
   const source = active.querySelector('input[name=source]'); if(source && currentService) source.value=currentService;
   (active.querySelector('[data-close]') || focusable(active)[0] || active).focus({preventScroll:true});
  }
+ const faqAnimations = new WeakMap();
+ function toggleFaq(toggle) {
+  const answer = document.getElementById(toggle.getAttribute('aria-controls'));
+  if (!answer) return;
+  const opening = toggle.getAttribute('aria-expanded') !== 'true';
+  toggle.setAttribute('aria-expanded', String(opening));
+  answer.inert = !opening;
+
+  const previous = faqAnimations.get(answer);
+  if (motionPreference.matches || typeof answer.animate !== 'function') {
+   previous?.cancel();
+   answer.hidden = !opening;
+   return;
+  }
+
+  const collapsed = {height:'0px',marginBlockStart:'0px',opacity:0};
+  const from = answer.hidden ? collapsed : {
+   height:`${answer.getBoundingClientRect().height}px`,
+   marginBlockStart:getComputedStyle(answer).marginBlockStart,
+   opacity:getComputedStyle(answer).opacity
+  };
+  previous?.cancel();
+  answer.hidden = false;
+  const to = opening ? {
+   height:`${answer.getBoundingClientRect().height}px`,
+   marginBlockStart:getComputedStyle(answer).marginBlockStart,
+   opacity:1
+  } : collapsed;
+
+  const animation = answer.animate([from,to], {duration:280,easing:'cubic-bezier(.2,.7,.25,1)',fill:'both'});
+  faqAnimations.set(answer, animation);
+  animation.onfinish = () => {
+   answer.hidden = !opening;
+   animation.cancel();
+   faqAnimations.delete(answer);
+  };
+ }
  document.addEventListener('click', e => {
   const link = e.target.closest('[data-open]');
   if (link) { e.preventDefault(); if(link.closest('.site-nav')) { document.querySelector('.site-nav')?.classList.remove('is-open'); document.querySelector('.mobile-menu')?.setAttribute('aria-expanded','false'); } open(link.dataset.open,link); return; }
@@ -45,14 +82,7 @@
    document.querySelector('.mobile-menu')?.setAttribute('aria-expanded','false');
   }
   const faq = e.target.closest('.faq-toggle');
-  if (faq) {
-   const answer = document.getElementById(faq.getAttribute('aria-controls'));
-   const show = faq.getAttribute('aria-expanded') !== 'true';
-   faq.setAttribute('aria-expanded',String(show));
-   if(answer){answer.inert = !show;answer.hidden = !show;}
-   const icon = faq.querySelector('.faq-icon'); if(icon) icon.textContent=show?'−':'+';
-   return;
-  }
+  if (faq) { toggleFaq(faq); return; }
   const filter = e.target.closest('.portfolio-filter');
   if (filter) {
    const all = [...document.querySelectorAll('.portfolio-filter')];
