@@ -293,3 +293,23 @@ select.form-input:has(option[value=""]:checked){color:#5e5e5b}
   --price-action-border:transparent;
  }
 }
+
+@media(max-width:800px){
+ .arrow-row{
+  flex-wrap:nowrap!important;
+  align-items:center;
+  gap:12px;
+ }
+ .arrow-row>:first-child{
+  flex:1 1 0;
+  width:auto!important;
+  min-width:0;
+  white-space:normal;
+  overflow-wrap:anywhere;
+ }
+ .arrow-row>:last-child{
+  flex:0 0 auto;
+  width:auto!important;
+  white-space:nowrap;
+ }
+}
