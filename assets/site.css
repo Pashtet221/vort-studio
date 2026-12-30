@@ -153,7 +153,17 @@ select.form-input:has(option[value=""]:checked){color:#5e5e5b}
 .buro-cf7-application .wpcf7-not-valid-tip{display:none}
 .wpcf7 form.buro-cf7-application .wpcf7-response-output{margin:0;padding:12px;border:0;border-radius:10px;width:100%;font-size:14px;line-height:1.5;color:#972628;background:#ffeded}
 .wpcf7 form.buro-cf7-application.sent .wpcf7-response-output{color:#334d00;background:#e8f4c7}
-.buro-cf7-application [aria-invalid=true]{outline:1px solid #972628!important;outline-offset:-1px}
+.buro-cf7-application :is(.field-control,.file-control):has([aria-invalid=true],.wpcf7-not-valid-tip),
+.buro-cf7-application .form-check[aria-invalid=true]{
+ border-color:#c56767;
+ background-color:#fff5f4;
+}
+.buro-cf7-application .field-control:focus-within:has([aria-invalid=true],.wpcf7-not-valid-tip){
+ box-shadow:inset 0 0 0 1px #c56767;
+}
+.buro-cf7-application .file-control:focus-within:has([aria-invalid=true],.wpcf7-not-valid-tip){
+ outline-color:#972628;
+}
 .buro-cf7-application.submitting .submit-button{opacity:.65;pointer-events:none}
 
 /* Motion follows the existing controls and keeps their resting layout. */
