@@ -84,11 +84,23 @@ function buro_template_html( $key ) {
     $images = (array) get_option( 'buro_images', array() );
     $links = wp_parse_args( (array) get_option( 'buro_project_links', array() ), buro_json( 'projects' ) );
     $previews = 'portfolio' === $key ? (array) get_option( 'buro_project_previews', array() ) : array();
-    $html = preg_replace_callback( '/%%([A-Z_]+):([^%]+)%%/', function( $m ) use ( $texts, $overrides, $images, $links, $previews ) {
+    $html = preg_replace_callback( '/%%([A-Z_]+):([^%]+)%%/', function( $m ) use ( $key, $texts, $overrides, $images, $links, $previews ) {
         $type = $m[1]; $v = $m[2];
         switch ( $type ) {
             case 'TEXT':
                 return esc_html( isset( $overrides[$v] ) ? $overrides[$v] : ( $texts[$v]['value'] ?? '' ) );
+            case 'BREADCRUMBS':
+                $destinations = 'portfolio' === $key ? array( 'home' ) : array( 'home', 'home#services' );
+                $original = $texts[$v]['value'] ?? '';
+                $labels = array_map( 'trim', explode( '/', $overrides[$v] ?? $original, count( $destinations ) + 1 ) );
+                if ( count( array_filter( $labels, 'strlen' ) ) !== count( $destinations ) + 1 ) {
+                    $labels = array_map( 'trim', explode( '/', $original, count( $destinations ) + 1 ) );
+                }
+                $items = '';
+                foreach ( $destinations as $index => $destination ) {
+                    $items .= '<li><a href="' . esc_url( buro_link( $destination ) ) . '">' . esc_html( $labels[$index] ?? '' ) . '</a><span aria-hidden="true">/</span></li>';
+                }
+                return '<ol class="breadcrumb-list">' . $items . '<li aria-current="page">' . esc_html( end( $labels ) ) . '</li></ol>';
             case 'CONSENT':
                 $value = esc_html( isset( $overrides[$v] ) ? $overrides[$v] : ( $texts[$v]['value'] ?? '' ) );
                 return str_replace( 'политикой конфиденциальности', '<a href="' . esc_url( buro_link( 'privacy' ) ) . '" target="_blank" rel="noopener">политикой конфиденциальности</a>', $value );
