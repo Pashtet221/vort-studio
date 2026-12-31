@@ -2,6 +2,13 @@
  'use strict';
  const dialogs = [...document.querySelectorAll('[data-dialog]')];
  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+ const header = document.querySelector('.section-header');
+ if (header) {
+  const updateHeader = () => header.classList.toggle('is-scrolled', window.scrollY > 12);
+  updateHeader();
+  window.addEventListener('scroll', updateHeader, {passive:true});
+  window.addEventListener('pageshow', updateHeader);
+ }
  let opener = null, active = null;
  const focusable = el => [...el.querySelectorAll('a[href],button:not([disabled]),input:not([type=hidden]):not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex="0"]')].filter(e => e.getClientRects().length && !e.closest('[aria-hidden="true"]'));
  document.querySelectorAll('.project-preview[data-scroll-preview]').forEach(preview => {
