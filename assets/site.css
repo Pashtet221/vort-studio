@@ -332,3 +332,27 @@ select.form-input:has(option[value=""]:checked){color:#5e5e5b}
   white-space:nowrap;
  }
 }
+
+@media(max-width:800px){
+ .portfolio-grid .project-card-meta{
+  flex-direction:column;
+  align-items:flex-start;
+  gap:10px;
+ }
+ .portfolio-grid .project-card-tags{gap:6px}
+ .project-card-tags>div{
+  min-height:28px;
+  align-items:center;
+  padding:4px 10px;
+ }
+ .portfolio-grid .project-card-link{
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  padding:0 12px;
+  border:1px solid #e0e0dc;
+  border-radius:22px;
+  font-size:14px;
+ }
+ .project-card-link:focus-visible{outline-offset:-3px}
+}
