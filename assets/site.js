@@ -115,21 +115,27 @@
    faqAnimations.delete(answer);
   };
  }
+ const menu = document.querySelector('.mobile-menu');
+ const nav = document.getElementById('site-nav');
+ function setMenuExpanded(expanded) {
+  nav?.classList.toggle('is-open', expanded);
+  menu?.setAttribute('aria-expanded', String(expanded));
+  menu?.setAttribute('aria-label', expanded ? 'Закрыть меню' : 'Открыть меню');
+ }
  document.addEventListener('click', e => {
   const link = e.target.closest('[data-open]');
-  if (link) { e.preventDefault(); if(link.closest('.site-nav')) { document.querySelector('.site-nav')?.classList.remove('is-open'); document.querySelector('.mobile-menu')?.setAttribute('aria-expanded','false'); } open(link.dataset.open,link); return; }
+  if (link) {
+   e.preventDefault();
+   if (link.closest('.site-nav')) setMenuExpanded(false);
+   open(link.dataset.open,link);
+   return;
+  }
   if (e.target.closest('[data-close]') || e.target === active) { close(); return; }
-  const menu = e.target.closest('.mobile-menu');
-  if (menu) {
-   const nav = document.getElementById('site-nav');
-   if (!nav) return;
-   const expanded = nav.classList.toggle('is-open');
-   menu.setAttribute('aria-expanded', String(expanded)); return;
+  if (menu && e.target.closest('.mobile-menu')) {
+   if (nav) setMenuExpanded(!nav.classList.contains('is-open'));
+   return;
   }
-  if (e.target.closest('.site-nav a,.site-nav button')) {
-   document.querySelector('.site-nav')?.classList.remove('is-open');
-   document.querySelector('.mobile-menu')?.setAttribute('aria-expanded','false');
-  }
+  if (e.target.closest('.site-nav a,.site-nav button')) setMenuExpanded(false);
   const faq = e.target.closest('.faq-toggle');
   if (faq) { toggleFaq(faq); return; }
   const filter = e.target.closest('.portfolio-filter');
@@ -162,6 +168,12 @@
   });
  }
  document.addEventListener('keydown',e=>{
+  if (e.key === 'Escape' && !active && nav?.classList.contains('is-open') && menu?.getClientRects().length) {
+   e.preventDefault();
+   setMenuExpanded(false);
+   menu.focus();
+   return;
+  }
   if(!active)return;
   if(e.key==='Escape'){e.preventDefault();close();return;}
   if(e.key==='Tab'){
