@@ -38,11 +38,11 @@ function buro_admin_page() {
         <input type="hidden" name="layout" value="<?php echo esc_attr( $layout ); ?>">
         <?php wp_nonce_field( 'buro_save' ); ?>
         <?php if ( 'settings' === $tab ) : ?>
-          <?php $settings = buro_settings(); $labels = array( 'brand' => 'Название студии', 'logo_url' => 'Изображение логотипа (необязательно)', 'phone' => 'Телефон', 'email' => 'Публичная почта', 'telegram' => 'Telegram URL', 'whatsapp' => 'WhatsApp URL', 'recipient' => 'E-mail для заявок', 'privacy_url' => 'URL политики конфиденциальности (необязательно)' ); ?>
+          <?php $settings = buro_settings(); $labels = array( 'brand' => 'Название студии', 'logo_url' => 'Логотип в шапке (чёрный)', 'footer_logo_url' => 'Логотип в подвале (белый)', 'phone' => 'Телефон', 'email' => 'Публичная почта', 'telegram' => 'Telegram URL', 'whatsapp' => 'WhatsApp URL', 'recipient' => 'E-mail для заявок', 'privacy_url' => 'URL политики конфиденциальности (необязательно)' ); ?>
           <table class="form-table"><tbody>
           <?php foreach ( $labels as $key => $label ) : ?>
-            <tr><th><label for="setting-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label></th><td><input id="setting-<?php echo esc_attr( $key ); ?>" class="regular-text <?php echo 'logo_url' === $key ? 'buro-media-url' : ''; ?>" name="settings[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $settings[$key] ); ?>" type="<?php echo in_array( $key, array( 'email', 'recipient' ), true ) ? 'email' : 'text'; ?>">
-            <?php if ( 'logo_url' === $key ) : ?><button type="button" class="button buro-media-select">Выбрать</button><?php endif; ?></td></tr>
+            <tr><th><label for="setting-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label></th><td><input id="setting-<?php echo esc_attr( $key ); ?>" class="regular-text <?php echo in_array( $key, array( 'logo_url', 'footer_logo_url' ), true ) ? 'buro-media-url' : ''; ?>" name="settings[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $settings[$key] ); ?>" type="<?php echo in_array( $key, array( 'email', 'recipient' ), true ) ? 'email' : 'text'; ?>">
+            <?php if ( in_array( $key, array( 'logo_url', 'footer_logo_url' ), true ) ) : ?><button type="button" class="button buro-media-select">Выбрать</button><?php endif; ?></td></tr>
           <?php endforeach; ?>
           </tbody></table>
           <p>Письма отправляются через wp_mail. Для гарантированной доставки настройте SMTP на хостинге. Все заявки сохраняются в разделе «Заявки».</p>
@@ -100,7 +100,7 @@ add_action( 'admin_post_buro_save', function() {
         foreach ( buro_default_settings() as $key => $default ) {
             if ( ! isset( $_POST['settings'][$key] ) || ! is_string( $_POST['settings'][$key] ) ) continue;
             $value = wp_unslash( $_POST['settings'][$key] );
-            $s[$key] = in_array( $key, array( 'email', 'recipient' ), true ) ? sanitize_email( $value ) : ( in_array( $key, array( 'telegram', 'whatsapp', 'privacy_url', 'logo_url' ), true ) ? esc_url_raw( $value ) : sanitize_text_field( $value ) );
+            $s[$key] = in_array( $key, array( 'email', 'recipient' ), true ) ? sanitize_email( $value ) : ( in_array( $key, array( 'telegram', 'whatsapp', 'privacy_url', 'logo_url', 'footer_logo_url' ), true ) ? esc_url_raw( $value ) : sanitize_text_field( $value ) );
         }
         update_option( 'buro_settings', $s );
     } elseif ( 'content' === $tab ) {

@@ -30,7 +30,7 @@ function buro_default_settings() {
         'brand' => 'БЮРО САЙТОВ', 'phone' => '+7 (925) 040-41-89',
         'email' => 'info@wpdevstudio.ru', 'telegram' => 'https://t.me/wp_devstudio',
         'whatsapp' => 'https://wa.me/79250404189', 'recipient' => 'info@wpdevstudio.ru',
-        'privacy_url' => '', 'logo_url' => '',
+        'privacy_url' => '', 'logo_url' => '', 'footer_logo_url' => '',
     );
 }
 function buro_settings() { return wp_parse_args( (array) get_option( 'buro_settings', array() ), buro_default_settings() ); }
@@ -101,7 +101,15 @@ function buro_template_html( $key ) {
             case 'LINK': return esc_url( buro_link( $v ) );
             case 'SCROLL_PREVIEW': return esc_url( $previews[$v] ?? '' );
             case 'PROJECT': return esc_url( $links[$v] ?? '' );
-            case 'SETTING': return esc_html( buro_setting( $v ) );
+            case 'SETTING':
+                if ( 'footer_logo' === $v ) {
+                    $url = buro_setting( 'footer_logo_url' );
+                    if ( $url ) {
+                        return '<img class="custom-brand-logo" src="' . esc_url( $url ) . '" alt="' . esc_attr( buro_setting( 'brand' ) ) . '">';
+                    }
+                    return esc_html( buro_setting( 'brand_dot' ) );
+                }
+                return esc_html( buro_setting( $v ) );
             case 'SETTING_URL':
                 if ( 'phone' === $v ) return esc_attr( 'tel:' . preg_replace( '/[^+0-9]/', '', buro_setting( 'phone' ) ) );
                 if ( 'email' === $v ) return esc_attr( 'mailto:' . sanitize_email( buro_setting( 'email' ) ) );
