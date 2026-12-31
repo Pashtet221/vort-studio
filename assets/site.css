@@ -1,14 +1,14 @@
 /* The Figma pixel grid scales between 801 and 1440px; mobile layout reflows. */
-@font-face{font-family:Montserrat;src:url(fonts/montserrat-400.ttf) format("truetype");font-weight:400;font-display:swap}
-@font-face{font-family:Montserrat;src:url(fonts/montserrat-500.ttf) format("truetype");font-weight:500;font-display:swap}
-@font-face{font-family:Montserrat;src:url(fonts/montserrat-600.ttf) format("truetype");font-weight:600;font-display:swap}
-@font-face{font-family:Montserrat;src:url(fonts/montserrat-700.ttf) format("truetype");font-weight:700;font-display:swap}
-@font-face{font-family:Montserrat;src:url(fonts/montserrat-800.ttf) format("truetype");font-weight:800;font-display:swap}
-@font-face{font-family:Montserrat;src:url(fonts/montserrat-900.ttf) format("truetype");font-weight:900;font-display:swap}
-:root{--du:min(1px,0.0694444444vw);--lime:#c9f600;--ink:#151515;--paper:#f1f1f0;--muted:#5e5e5b;--motion-fast:160ms;--motion-base:260ms;--motion-ease:cubic-bezier(.2,.7,.25,1)}
+@font-face{
+ font-family:Manrope;
+ src:url(fonts/manrope-variable.ttf) format("truetype");
+ font-weight:200 800;
+ font-display:swap;
+}
+:root{--site-font:Manrope,Arial,sans-serif;--du:min(1px,0.0694444444vw);--lime:#c9f600;--ink:#151515;--paper:#f1f1f0;--muted:#5e5e5b;--motion-fast:160ms;--motion-base:260ms;--motion-ease:cubic-bezier(.2,.7,.25,1)}
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:20px}
-body{margin:0;background:var(--paper);font-family:Montserrat,Arial,sans-serif;font-weight:500;color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{margin:0;background:var(--paper);font-family:var(--site-font);font-weight:450;color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 h1,h2,h3,h4,p,ol,ul,figure{margin:0}
 button,input,textarea,select{font:inherit;color:inherit}
 button{border:0;background:transparent;padding:0;cursor:pointer;text-align:inherit}
@@ -19,6 +19,8 @@ img{vertical-align:middle}
 .layout-shell{width:100%;max-width:1440px;margin:0 auto}
 .design-section{max-width:100%;scroll-margin-top:16px}
 .heading-line{display:block}
+.hero-heading{font-weight:650;letter-spacing:-.034em}
+.section-heading,.wp-content h1,.wp-content h2,.wp-content h3{font-weight:680;letter-spacing:-.025em}
 .ui-action{cursor:pointer}
 .mobile-menu{display:none}
 .field-control{padding-top:0!important;padding-bottom:0!important}
@@ -77,7 +79,7 @@ html.dialog-open{overflow:hidden}
  .row-mobile:not(.is-absolute):not(.faq-toggle):not(.site-logo):not(.consent-row){flex-wrap:wrap}
  .auto-height{height:auto!important;min-height:0;gap:18px}
  .large-type{font-size:36px!important;line-height:1.15!important;letter-spacing:-1.1px!important}
- .hero-heading{font-size:42px!important;line-height:1.09!important;letter-spacing:-1.6px!important}
+ .hero-heading{font-size:42px!important;line-height:1.13!important;letter-spacing:-.034em!important}
  .hero-heading .heading-line,.section-heading .heading-line{line-height:inherit!important}
  .medium-type{font-size:24px!important;line-height:1.25!important}
  .heading-line{white-space:normal!important}
