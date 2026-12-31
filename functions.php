@@ -107,9 +107,9 @@ function buro_template_html( $key ) {
                 if ( 'footer_logo' === $v ) {
                     $url = buro_setting( 'footer_logo_url' );
                     if ( $url ) {
-                        return '<img class="custom-brand-logo" src="' . esc_url( $url ) . '" alt="' . esc_attr( buro_setting( 'brand' ) ) . '">';
+                        return '<img class="custom-brand-logo" src="' . esc_url( $url ) . '" alt="' . esc_attr( get_bloginfo( 'name' ) ) . '">';
                     }
-                    return esc_html( buro_setting( 'brand_dot' ) );
+                    return esc_html( get_bloginfo( 'name' ) );
                 }
                 return esc_html( buro_setting( $v ) );
             case 'SETTING_URL':

@@ -208,6 +208,7 @@ select.form-input:has(option[value=""]:checked){color:#5e5e5b}
   color var(--motion-fast) ease,box-shadow var(--motion-base) var(--motion-ease),
   filter var(--motion-fast) ease,translate var(--motion-base) var(--motion-ease);
 }
+.footer-privacy-link{margin-inline-start:auto}
 .site-nav a,.section-footer a,.wp-content a,.consent-row a{
  text-underline-offset:.24em;
  transition:text-decoration-color var(--motion-fast) ease;
