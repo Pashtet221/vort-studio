@@ -157,14 +157,25 @@
  });
  if (!motionPreference.matches && 'IntersectionObserver' in window) {
   const observer = new IntersectionObserver(entries=>{
+   const counts = new Map();
    entries.forEach(({target,isIntersecting})=>{
     if (!isIntersecting) return;
-    target.classList.add('motion-enter');
     observer.unobserve(target);
+    if (target.closest('.portfolio-grid.is-filtered')) return;
+
+    const count = counts.get(target.parentElement) || 0;
+    target.style.setProperty('--reveal-delay', `${Math.min(count, 3) * 45}ms`);
+    target.classList.add('motion-enter');
+    counts.set(target.parentElement, count + 1);
    });
-  }, {threshold:.15});
-  document.querySelectorAll('.design-main .design-section:not(.section-hero) .section-heading').forEach(heading=>{
-   if (heading.getBoundingClientRect().top >= window.innerHeight) observer.observe(heading);
+  }, {rootMargin:'0px 0px -16px'});
+
+  const cards = '.service-card,.project-card,.price-card,.faq-item';
+  document.querySelectorAll('.design-main .design-section:not(.section-hero)').forEach(section=>{
+   const targets = section.querySelector(cards) ? section.querySelectorAll(`.section-heading,${cards}`) : [section];
+   targets.forEach(target=>{
+    if (target.getBoundingClientRect().top >= window.innerHeight) observer.observe(target);
+   });
   });
  }
  document.addEventListener('keydown',e=>{
