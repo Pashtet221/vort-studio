@@ -30,7 +30,9 @@ function buro_default_settings() {
         'brand' => 'БЮРО САЙТОВ', 'phone' => '+7 (925) 040-41-89',
         'email' => 'info@wpdevstudio.ru', 'telegram' => 'https://t.me/wp_devstudio',
         'whatsapp' => 'https://wa.me/79250404189', 'recipient' => 'info@wpdevstudio.ru',
-        'privacy_url' => '', 'logo_url' => '', 'footer_logo_url' => '',
+        'privacy_url' => '',
+        'logo_url' => 'https://vort-studio.ru/wp-content/uploads/2026/12/file_0000000041e091f58bc2b7735f381c88.png',
+        'footer_logo_url' => 'https://vort-studio.ru/wp-content/uploads/2026/12/file_00000000f6dc9210acc84081a01379e0.png',
     );
 }
 function buro_settings() { return wp_parse_args( (array) get_option( 'buro_settings', array() ), buro_default_settings() ); }
