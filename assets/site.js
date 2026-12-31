@@ -4,6 +4,55 @@
  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
  let opener = null, active = null;
  const focusable = el => [...el.querySelectorAll('a[href],button:not([disabled]),input:not([type=hidden]):not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex="0"]')].filter(e => e.getClientRects().length && !e.closest('[aria-hidden="true"]'));
+ document.querySelectorAll('.project-preview[data-scroll-preview]').forEach(preview => {
+  if (!preview.dataset.scrollPreview) return;
+
+  const image = new Image();
+  image.className = 'project-scroll-image';
+  image.alt = '';
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.addEventListener('load', () => {
+   const toggle = document.createElement('button');
+   toggle.type = 'button';
+   toggle.className = 'project-scroll-toggle';
+   toggle.innerHTML = '<span class="project-scroll-indicator" aria-hidden="true">↓</span>';
+   preview.append(toggle);
+
+   function setScrolling(scrolling) {
+    preview.classList.toggle('is-preview-scrolling', scrolling);
+    toggle.setAttribute('aria-label', scrolling ? 'Вернуться к началу проекта' : 'Прокрутить превью проекта');
+    toggle.firstElementChild.textContent = scrolling ? '↑' : '↓';
+   }
+
+   function updateSize() {
+    const distance = Math.max(0, preview.clientWidth * image.naturalHeight / image.naturalWidth - preview.clientHeight);
+    const available = preview.clientWidth > 0 && distance > 12;
+    preview.classList.toggle('has-scroll-preview', available);
+    toggle.hidden = !available;
+    if (!available) setScrolling(false);
+    preview.style.setProperty('--preview-distance', `${distance}px`);
+    preview.style.setProperty('--preview-duration', `${Math.min(18, Math.max(1.2, distance / 90))}s`);
+   }
+
+   setScrolling(false);
+   updateSize();
+   if ('ResizeObserver' in window) new ResizeObserver(updateSize).observe(preview);
+   preview.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'mouse' && !toggle.hidden && !motionPreference.matches) setScrolling(true);
+   });
+   preview.addEventListener('pointerleave', event => {
+    if (event.pointerType === 'mouse' && !motionPreference.matches) setScrolling(false);
+   });
+   toggle.addEventListener('click', event => {
+    if (event.pointerType !== 'mouse' || motionPreference.matches) {
+     setScrolling(!preview.classList.contains('is-preview-scrolling'));
+    }
+   });
+  }, {once:true});
+  preview.append(image);
+  image.src = preview.dataset.scrollPreview;
+ });
  const currentService = document.body.dataset.service || '';
  function close(restore = true) {
   if (!active) return;

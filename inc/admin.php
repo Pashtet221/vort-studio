@@ -61,9 +61,27 @@ function buro_admin_page() {
             <div class="buro-media-card"><img src="<?php echo esc_url( $overrides[$name] ?? get_theme_file_uri( '/assets/images/' . $name ) ); ?>" alt=""><code><?php echo esc_html( $name ); ?></code><input class="buro-media-url" type="url" name="images[<?php echo esc_attr( $name ); ?>]" value="<?php echo esc_attr( $overrides[$name] ?? '' ); ?>" placeholder="Оригинал"><button type="button" class="button buro-media-select">Выбрать изображение</button></div>
           <?php endforeach; ?></div>
         <?php elseif ( 'links' === $tab ) : ?>
-          <?php $links = wp_parse_args( (array) get_option( 'buro_project_links', array() ), buro_json( 'projects' ) ); ?>
+          <?php
+          $links = wp_parse_args( (array) get_option( 'buro_project_links', array() ), buro_json( 'projects' ) );
+          $previews = (array) get_option( 'buro_project_previews', array() );
+          ?>
           <p>Замените ссылки на действующие сайты или публичные проекты. Доступ к закрытым Figma-концепциям зависит от разрешений файла.</p>
-          <table class="form-table"><tbody><?php foreach ( $links as $k => $value ) : ?><tr><th><label for="project-<?php echo esc_attr( $k ); ?>"><?php echo esc_html( $k ); ?></label></th><td><input type="url" class="large-text" id="project-<?php echo esc_attr( $k ); ?>" name="links[<?php echo esc_attr( $k ); ?>]" value="<?php echo esc_attr( $value ); ?>"></td></tr><?php endforeach; ?></tbody></table>
+          <p>Для прокрутки внутри карточки добавьте длинный скриншот сайта или экспорт целой страницы из Figma.</p>
+          <table class="form-table"><tbody>
+          <?php foreach ( $links as $k => $value ) : ?>
+            <tr>
+              <th><label for="project-<?php echo esc_attr( $k ); ?>"><?php echo esc_html( $k ); ?></label></th>
+              <td>
+                <input type="url" class="large-text" id="project-<?php echo esc_attr( $k ); ?>" name="links[<?php echo esc_attr( $k ); ?>]" value="<?php echo esc_attr( $value ); ?>">
+                <p>
+                  <label for="preview-<?php echo esc_attr( $k ); ?>">Скриншот для прокрутки</label>
+                  <input type="url" class="buro-media-url regular-text" id="preview-<?php echo esc_attr( $k ); ?>" name="previews[<?php echo esc_attr( $k ); ?>]" value="<?php echo esc_attr( $previews[$k] ?? '' ); ?>">
+                  <button type="button" class="button buro-media-select">Выбрать изображение</button>
+                </p>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody></table>
         <?php endif; ?>
         <?php submit_button( 'Сохранить изменения' ); ?>
       </form>
@@ -116,6 +134,15 @@ add_action( 'admin_post_buro_save', function() {
             if ( isset( $_POST['links'][$key] ) && is_string( $_POST['links'][$key] ) ) $links[$key] = esc_url_raw( wp_unslash( $_POST['links'][$key] ), array( 'http', 'https' ) );
         }
         update_option( 'buro_project_links', $links, false );
+        if ( isset( $_POST['previews'] ) && is_array( $_POST['previews'] ) ) {
+            $previews = array();
+            foreach ( buro_json( 'projects' ) as $key => $value ) {
+                if ( ! isset( $_POST['previews'][$key] ) || ! is_string( $_POST['previews'][$key] ) ) continue;
+                $url = esc_url_raw( wp_unslash( $_POST['previews'][$key] ), array( 'http', 'https' ) );
+                if ( $url ) $previews[$key] = $url;
+            }
+            update_option( 'buro_project_previews', $previews, false );
+        }
     }
     wp_safe_redirect( add_query_arg( 'saved', '1', buro_admin_tab_url( $tab, $layout ) ) );
     exit;

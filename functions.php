@@ -81,7 +81,8 @@ function buro_template_html( $key ) {
     $overrides = (array) get_option( 'buro_texts_' . $key, array() );
     $images = (array) get_option( 'buro_images', array() );
     $links = wp_parse_args( (array) get_option( 'buro_project_links', array() ), buro_json( 'projects' ) );
-    $html = preg_replace_callback( '/%%([A-Z_]+):([^%]+)%%/', function( $m ) use ( $texts, $overrides, $images, $links ) {
+    $previews = 'portfolio' === $key ? (array) get_option( 'buro_project_previews', array() ) : array();
+    $html = preg_replace_callback( '/%%([A-Z_]+):([^%]+)%%/', function( $m ) use ( $texts, $overrides, $images, $links, $previews ) {
         $type = $m[1]; $v = $m[2];
         switch ( $type ) {
             case 'TEXT':
@@ -98,6 +99,7 @@ function buro_template_html( $key ) {
                 }
                 return $options;
             case 'LINK': return esc_url( buro_link( $v ) );
+            case 'SCROLL_PREVIEW': return esc_url( $previews[$v] ?? '' );
             case 'PROJECT': return esc_url( $links[$v] ?? '' );
             case 'SETTING': return esc_html( buro_setting( $v ) );
             case 'SETTING_URL':

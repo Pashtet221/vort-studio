@@ -356,3 +356,39 @@ select.form-input:has(option[value=""]:checked){color:#5e5e5b}
  }
  .project-card-link:focus-visible{outline-offset:-3px}
 }
+
+.project-scroll-image{
+ position:absolute;
+ inset:0 auto auto 0;
+ width:100%;
+ height:auto;
+ visibility:hidden;
+ pointer-events:none;
+}
+.project-preview.has-scroll-preview .preview-image{visibility:hidden}
+.project-preview.has-scroll-preview .project-scroll-image{
+ visibility:visible;
+ transition:transform 420ms var(--motion-ease);
+}
+.project-preview.is-preview-scrolling .project-scroll-image{
+ transform:translateY(calc(-1 * var(--preview-distance)));
+ transition-duration:var(--preview-duration);
+ transition-timing-function:linear;
+}
+.project-scroll-toggle{
+ position:absolute;
+ inset:0;
+ display:flex;
+ justify-content:flex-end;
+ align-items:flex-end;
+ padding:10px;
+}
+.project-scroll-toggle:focus-visible{outline-offset:-4px}
+.project-scroll-indicator{
+ padding:4px 10px;
+ border-radius:999px;
+ color:#fff;
+ background:#151515;
+ font-size:14px;
+ line-height:20px;
+}
