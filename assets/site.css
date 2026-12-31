@@ -435,3 +435,24 @@ select.form-input:has(option[value=""]:checked){color:#5e5e5b}
  font-size:14px;
  line-height:20px;
 }
+
+.launch-feature-title{
+ display:flex;
+ align-items:center;
+ gap:calc(var(--du)*10);
+ min-width:0;
+}
+.launch-feature-icon{
+ display:grid;
+ flex:0 0 auto;
+ place-items:center;
+ width:calc(var(--du)*36);
+ height:calc(var(--du)*36);
+ border-radius:calc(var(--du)*10);
+ background:#edf6cf;
+ color:var(--ink);
+}
+.launch-feature-icon svg{
+ width:calc(var(--du)*20);
+ height:calc(var(--du)*20);
+}
